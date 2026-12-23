@@ -1,0 +1,11 @@
+parameters:
+    level: 6
+    phpVersion: 80100
+    # Public methods still validate inputs from untyped Bitrix callers.
+    treatPhpDocTypesAsCertain: false
+    paths:
+        - src
+        - examples
+        - bin/iblock-mvc
+    scanFiles:
+        - tests/Fixtures/bitrix.stub

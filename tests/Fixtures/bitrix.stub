@@ -1,0 +1,60 @@
+<?php
+
+// Static analysis only. Keep the CMS boundary small and verify it on the demo.
+namespace Bitrix\Main {
+    class Loader {
+        public static function includeModule(string $name): bool {}
+    }
+    class Application {
+        public static function getInstance(): self {}
+        public function getTaggedCache(): Data\TaggedCache {}
+    }
+}
+
+namespace Bitrix\Main\Data {
+    class Cache {
+        public static function createInstance(): self {}
+        public function startDataCache(int $TTL, string $uniqueString, string $initDir): bool {}
+        public function getVars(): mixed {}
+        public function endDataCache(mixed $vars): void {}
+        public function abortDataCache(): void {}
+    }
+    class TaggedCache {
+        public function startTagCache(string $path): void {}
+        public function registerTag(string $tag): void {}
+        public function endTagCache(): void {}
+        public function abortTagCache(): void {}
+        public function clearByTag(string $tag): void {}
+    }
+}
+
+namespace Bitrix\Iblock {
+    class IblockTable {
+        public const RIGHTS_SIMPLE = 'S';
+        public static function getList(array $parameters): \Bitrix\Main\ORM\Query\Result {}
+    }
+    class PropertyTable {
+        public static function getList(array $parameters): \Bitrix\Main\ORM\Query\Result {}
+    }
+}
+
+namespace Bitrix\Main\ORM\Query {
+    class Result {
+        public function fetch(): array|false {}
+    }
+}
+
+namespace {
+    class CIBlock {
+        public static function GetArrayByID(int $ID, string $FIELD = ''): mixed {}
+        public static function GetGroupPermissions(int $ID): array {}
+    }
+    class CIBlockResult {
+        public function Fetch(): array|false {}
+    }
+    class CIBlockElement {
+        public static function GetList(array $arOrder, array $arFilter, bool $arGroupBy, array|false $arNavStartParams, array $arSelectFields): CIBlockResult {}
+        /** @param-out array<int, array<string, array<string, mixed>>> $result */
+        public static function GetPropertyValuesArray(array &$result, int $iblockID, array $filter, array $propertyFilter, array $options): void {}
+    }
+}

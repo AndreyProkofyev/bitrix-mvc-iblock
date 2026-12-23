@@ -1,0 +1,53 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use Proand\Bitrix\Iblock\Codegen\Command;
+
+require_once $_composer_autoload_path ?? __DIR__ . '/../vendor/autoload.php';
+
+$verb = $argv[1] ?? '--help';
+if ($verb === '--help' || $verb === '-h') {
+    fwrite(STDOUT, Command::USAGE . "\n");
+    exit(0);
+}
+
+$bufferLevel = ob_get_level();
+$status = 0;
+try {
+    $command = new Command();
+    $options = $command->options($verb, array_slice($argv, 2));
+    $root = realpath($options['docroot']);
+    if ($root === false || !is_file($root . '/bitrix/modules/main/include/prolog_before.php')) {
+        throw new InvalidArgumentException('--docroot must point to the Bitrix document root.');
+    }
+
+    $_SERVER['DOCUMENT_ROOT'] = $root;
+    $_SERVER['SCRIPT_NAME'] = $_SERVER['PHP_SELF'] = '/index.php';
+    $_SERVER['SCRIPT_FILENAME'] = $root . '/index.php';
+    foreach (['NO_AGENT_CHECK', 'NO_AGENT_STATISTIC', 'NO_KEEP_STATISTIC'] as $flag) {
+        if (!defined($flag)) {
+            define($flag, true);
+        }
+    }
+
+    ob_start();
+    require_once $root . '/bitrix/modules/main/include/prolog_before.php';
+    $result = $command->run($verb, $options);
+} catch (Throwable $throwable) {
+    fwrite(STDERR, 'iblock-mvc: ' . $throwable->getMessage() . "\n");
+    $status = 1;
+} finally {
+    while (ob_get_level() > $bufferLevel) {
+        if (!ob_end_clean()) {
+            break;
+        }
+    }
+}
+
+if ($status !== 0) {
+    exit($status);
+}
+
+fwrite(STDOUT, $result);

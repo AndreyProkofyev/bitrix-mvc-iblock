@@ -1,0 +1,29 @@
+name: MVC Iblock
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ['8.1', '8.3', '8.4']
+    steps:
+      - uses: actions/checkout@v6
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: composer:v2
+          coverage: none
+      - run: composer validate --strict
+      - run: composer install --no-interaction --prefer-dist
+      - run: composer dump-autoload --optimize --strict-psr
+      - run: composer audit --locked
+      - run: find src tests examples bin -type f \( -name '*.php' -o -name iblock-mvc \) -print0 | xargs -0 -n1 php -l
+      - run: composer test
+      - run: composer analyse
+      - run: composer rector:check
+      - run: composer install --no-dev --no-interaction
+      - run: php bin/iblock-mvc --help
+      - run: php examples/component.php
