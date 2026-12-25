@@ -14,6 +14,13 @@ return RectorConfig::configure()
         $package . '/examples',
         $package . '/bin/iblock-mvc',
     ])
+    ->withSkip([
+        // The legacy sample stays legacy on purpose.
+        $package . '/examples/events/before',
+        $package . '/examples/events/local/classes/Generated',
+        // Stand-ins mirror the Bitrix signatures, including empty methods.
+        $package . '/examples/events/support/bitrix.php',
+    ])
     ->withPhpSets(php81: true)
     ->withPhpVersion(PhpVersion::PHP_81)
     ->withBootstrapFiles([$package . '/vendor/autoload.php'])

@@ -15,8 +15,19 @@ use Proand\Bitrix\Iblock\Contract\IblockCacheScopeInterface;
 
 final class BitrixIblockGateway implements IblockCacheScopeInterface
 {
+    private bool $omitMissingProperties = false;
+
     public function __construct(private readonly bool $anonymous = false)
     {
+    }
+
+    /** Keep absent keys observable when hydrating a strict View. */
+    public function forStrictProjection(): self
+    {
+        $gateway = clone $this;
+        $gateway->omitMissingProperties = true;
+
+        return $gateway;
     }
 
     /**
@@ -140,6 +151,9 @@ final class BitrixIblockGateway implements IblockCacheScopeInterface
             $values = array_change_key_case($properties[$id], CASE_UPPER);
             foreach ($codes as $code) {
                 $key = strtoupper($code);
+                if ($this->omitMissingProperties && !array_key_exists('VALUE', $values[$key] ?? [])) {
+                    continue;
+                }
                 $row["PROPERTY_{$key}_VALUE"] = $values[$key]['VALUE'] ?? null;
             }
         }

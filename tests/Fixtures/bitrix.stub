@@ -2,6 +2,10 @@
 
 // Static analysis only. Keep the CMS boundary small and verify it on the demo.
 namespace Bitrix\Main {
+    class EventManager {
+        public static function getInstance(): self {}
+        public function addEventHandlerCompatible(string $fromModuleId, string $eventType, callable $callback): mixed {}
+    }
     class Loader {
         public static function includeModule(string $name): bool {}
     }
@@ -45,7 +49,22 @@ namespace Bitrix\Main\ORM\Query {
 }
 
 namespace {
+    class CMain {
+        public function SetTitle(string $title): void {}
+        public function IncludeFile(string $path): void {}
+        /** @param array<string, mixed> $arParams */
+        public function IncludeComponent(string $name, string $template, array $arParams): void {}
+        /**
+         * Only the example stand-in has this method.
+         * @param array<string, mixed> $params
+         * @return array<string, mixed>
+         */
+        public static function result(string $name, array $params): array {}
+    }
     class CIBlock {
+        public static function clearIblockTagCache(int $iblock_id): void {}
+        public static function isEnabledClearTagCache(): bool {}
+        public static function registerWithTagCache(int $iblock_id): void {}
         public static function GetArrayByID(int $ID, string $FIELD = ''): mixed {}
         public static function GetGroupPermissions(int $ID): array {}
     }

@@ -95,11 +95,48 @@ final class IblockModelTest extends TestCase
         ArticleModel::fromArray(['AUTHORS' => ['4'], 'authorIds' => ['8']]);
     }
 
+    public function testStrictViewPreservesLoadedEmptyValuesAndInheritedAliases(): void
+    {
+        $fields = ['NAME' => null, 'DETAIL_TEXT' => '', 'FEATURED' => 0, 'TAGS' => [], 'EMPTY' => null, 'DISABLED' => false, 'AUTHORS' => []];
+        $props = [];
+        foreach (array_slice($fields, 2) as $code => $value) {
+            $props[strtolower($code)] = ['~VALUE' => $value, 'VALUE' => 'formatted'];
+        }
+        $view = StrictArticleModel::fromComponent(['~NAME' => null, 'DETAIL_TEXT' => '', 'PROPERTIES' => $props]);
+        $this->assertSame(StrictArticleModel::fromArray($fields)->fields, $view->fields);
+        $this->assertSame($fields + ['authorIds' => []], $view->fields);
+    }
+
+    #[DataProvider('missingInputs')]
+    public function testStrictViewReportsMissingSourceKey(bool $component, array $row, string $key): void
+    {
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage(StrictArticleModel::class . ": field '{$key}' was not loaded.");
+        if ($component) {
+            StrictArticleModel::fromComponent($row);
+        } else {
+            StrictArticleModel::fromArray($row);
+        }
+    }
+
+    public static function missingInputs(): iterable
+    {
+        $row = ['NAME' => null, 'DETAIL_TEXT' => ''];
+        yield 'canonical field' => [false, [], 'NAME'];
+        yield 'canonical property' => [false, $row, 'FEATURED'];
+        yield 'component field' => [true, [], 'NAME'];
+        foreach ([[], ['FEATURED' => null], ['FEATURED' => ['DESCRIPTION' => '']]] as $props) {
+            yield [true, $row + ['PROPERTIES' => $props], 'FEATURED'];
+        }
+        yield 'inherited attribute' => [false, $row + array_fill_keys(['FEATURED', 'TAGS', 'EMPTY', 'DISABLED'], null), 'AUTHORS'];
+    }
+
     private function loadFromEntity(string $source): ArticleModel
     {
         $gateway = $this->createMock(IblockGatewayInterface::class);
         $gateway->expects($this->once())->method('findIblockIds')->with('articles', 'content')->willReturn([17]);
-        $gateway->expects($this->once())->method('fetchElements')->willReturn([[
+        $select = ['NAME', 'DETAIL_TEXT', 'PROPERTY_FEATURED', 'PROPERTY_TAGS', 'PROPERTY_EMPTY', 'PROPERTY_DISABLED', 'PROPERTY_AUTHORS'];
+        $gateway->expects($this->once())->method('fetchElements')->with(17, $this->anything(), $this->anything(), $select, $this->anything())->willReturn([[
             'NAME' => 'A & B',
             'DETAIL_TEXT' => 'Full text',
             'PROPERTY_FEATURED_VALUE' => 0,
@@ -110,8 +147,8 @@ final class IblockModelTest extends TestCase
         ]]);
         $entity = new ArticleEntity($gateway);
         $view = $source === 'entity-get'
-            ? $entity->get(id: 5, dto: ArticleModel::class)
-            : $entity->list(dto: ArticleModel::class)[0];
+            ? $entity->get(id: 5, select: $select, dto: ArticleModel::class)
+            : $entity->list(select: $select, dto: ArticleModel::class)[0];
         $this->assertInstanceOf(ArticleModel::class, $view);
 
         return $view;
@@ -132,6 +169,11 @@ class ArticleModel extends AbstractIblockEntityView
     {
         $this->authorIds = array_map(intval(...), (array) ($fields['authorIds'] ?? []));
     }
+}
+
+final class StrictArticleModel extends ArticleModel
+{
+    public const REQUIRE_LOADED_FIELDS = true;
 }
 
 final class DecoratedArticleModel extends ArticleModel

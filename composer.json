@@ -1,8 +1,8 @@
 {
     "name": "proand/bitrix-mvc-iblock",
-    "description": "Pragmatic MVC read layer for Bitrix infoblocks with DTOs and tagged caching",
+    "description": "Pragmatic MVC for Bitrix: one generated, typed read model for list and detail components, include areas and the iblock API",
     "type": "library",
-    "keywords": ["bitrix", "iblock", "dto", "cache"],
+    "keywords": ["bitrix", "1c-bitrix", "iblock", "mvc", "dto", "read-model", "codegen", "cache"],
     "authors": [
         {"name": "Prokofuev Andrew", "homepage": "https://github.com/AndreyProkofyev"}
     ],

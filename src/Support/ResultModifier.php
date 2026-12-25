@@ -21,11 +21,15 @@ final class ResultModifier
             $fields[$name] = self::rawValue(source: $item, key: $name);
         }
 
+        // Components keep the property code case from the iblock settings, Gateway rows use upper case.
+        $properties = $item['PROPERTIES'] ?? [];
+        $upperCaseProperties = array_change_key_case($properties, CASE_UPPER);
         foreach ($propertyCodes as $code) {
             if (array_key_exists($code, $fields)) {
                 throw new UnexpectedValueException("Duplicate component field '{$code}'.");
             }
-            $fields[$code] = self::rawValue(source: $item['PROPERTIES'][$code] ?? [], key: 'VALUE');
+            $property = $properties[$code] ?? $upperCaseProperties[strtoupper($code)] ?? [];
+            $fields[$code] = self::rawValue(source: is_array($property) ? $property : [], key: 'VALUE');
         }
 
         return $fields;

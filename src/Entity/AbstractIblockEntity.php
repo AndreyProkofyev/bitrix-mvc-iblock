@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Proand\Bitrix\Iblock\Entity;
 
 use Generator;
+use Proand\Bitrix\Iblock\Dto\AbstractIblockEntityView;
+use Proand\Bitrix\Iblock\Gateway\BitrixIblockGateway;
 use InvalidArgumentException;
 use Proand\Bitrix\Iblock\Config\IblockCodeMap;
 use Proand\Bitrix\Iblock\Contract\CachePortInterface;
@@ -49,7 +51,11 @@ abstract class AbstractIblockEntity implements IblockEntityInterface
         }
 
         $iblockId = $this->resolveIblockId();
-        $load = fn (): array => $this->gateway->fetchElements(
+        $strict = $dto !== null && is_subclass_of($dto, AbstractIblockEntityView::class) && $dto::REQUIRE_LOADED_FIELDS;
+        $gateway = $strict && $this->gateway instanceof BitrixIblockGateway
+            ? $this->gateway->forStrictProjection()
+            : $this->gateway;
+        $load = fn (): array => $gateway->fetchElements(
             iblockId: $iblockId,
             order: $order,
             filter: $filter,
@@ -67,6 +73,8 @@ abstract class AbstractIblockEntity implements IblockEntityInterface
             $rows = $load();
         } else {
             $key = hash('sha256', serialize([static::class, $scope, $order, $filter, $select, $limit, $cache]));
+            // Legacy rows may contain synthesized nulls for missing properties.
+            $key = $strict ? 'strict.' . $key : $key;
             $rows = $this->cachePort->remember(iblockId: $iblockId, key: $key, ttl: $cache, load: $load);
         }
 

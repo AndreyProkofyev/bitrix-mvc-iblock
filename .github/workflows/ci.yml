@@ -26,4 +26,6 @@ jobs:
       - run: composer rector:check
       - run: composer install --no-dev --no-interaction
       - run: php bin/iblock-mvc --help
-      - run: php examples/component.php
+      - run: php examples/view-from-result.php
+      - run: php examples/product-and-section-views.php
+      - run: php examples/events/run.php

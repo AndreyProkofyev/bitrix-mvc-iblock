@@ -7,5 +7,10 @@ parameters:
         - src
         - examples
         - bin/iblock-mvc
+    excludePaths:
+        # The legacy sample and the runtime stand-ins for Bitrix classes.
+        analyseAndScan:
+            - examples/events/before
+            - examples/events/support/bitrix.php
     scanFiles:
         - tests/Fixtures/bitrix.stub

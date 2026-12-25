@@ -108,6 +108,27 @@ final class ModelGeneratorTest extends TestCase
         $this->assertSame([], $emptyView->propertyTags);
     }
 
+    public function testALowerCasePropertyCodeIsReadFromComponentsAndEntityRows(): void
+    {
+        $source = (new ModelGenerator())->generate([
+            'code' => 'events',
+            'type' => 'content',
+            'properties' => [
+                ['code' => 'event_type', 'type' => 'L', 'userType' => '', 'multiple' => false],
+            ],
+        ], __NAMESPACE__, 'LowerCaseEvent', 'dto');
+        $this->loadGeneratedClass($source);
+
+        // Bitrix components key PROPERTIES by the code exactly as it is stored in the iblock.
+        $fromComponent = LowerCaseEventView::fromComponent([
+            'PROPERTIES' => ['event_type' => ['VALUE' => 'Maze', '~VALUE' => 'Maze']],
+        ]);
+        $fromEntity = LowerCaseEventView::fromArray(['EVENT_TYPE' => 'Maze']);
+
+        $this->assertSame('Maze', $fromComponent->propertyEventType);
+        $this->assertSame('Maze', $fromEntity->propertyEventType);
+    }
+
     public function testTheGeneratorRejectsAPropertyThatCollidesWithAField(): void
     {
         $this->expectException(InvalidArgumentException::class);
