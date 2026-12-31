@@ -130,7 +130,7 @@ vendor/bin/iblock-mvc sync --docroot=PATH --type=content --code=events \
 
 ```sh
 composer config repositories.mvc vcs https://github.com/AndreyProkofyev/bitrix-mvc-iblock.git
-composer require proand/bitrix-mvc-iblock:0.0.2
+composer require proand/bitrix-mvc-iblock:0.0.3
 vendor/bin/iblock-mvc --help
 ```
 
