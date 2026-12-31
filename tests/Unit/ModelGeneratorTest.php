@@ -30,7 +30,7 @@ final class ModelGeneratorTest extends TestCase
             ],
         ], __NAMESPACE__ . '\\Generated', 'PropertyValue', 'dto', baseClass: true);
 
-        $this->assertStringNotContainsString('use Proand\\Bitrix\\Iblock\\Codegen\\PropertyValue;', $source);
+        $this->assertStringNotContainsString('use ' . PropertyValue::class . ';', $source);
         $this->loadGeneratedClass($source);
         $this->assertTrue(class_exists(Generated\PropertyValue::class));
     }
