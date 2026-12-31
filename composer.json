@@ -14,11 +14,13 @@
     "require-dev": {
         "phpstan/phpstan": "^2.3",
         "phpunit/phpunit": "^10.5",
+        "psr/log": "^1.1 || ^2.0 || ^3.0",
         "rector/rector": "^2.9",
         "symfony/cache": "^6.4.53"
     },
     "suggest": {
-        "symfony/cache": "Enables the optional Symfony filesystem cache adapter (6.4 or newer)."
+        "symfony/cache": "Enables the optional Symfony filesystem cache adapter (6.4 or newer).",
+        "psr/log": "Lets IblockCacheInvalidator write cache invalidation failures to a PSR-3 logger (1.1, 2.x or 3.x)."
     },
     "autoload": {
         "psr-4": {
