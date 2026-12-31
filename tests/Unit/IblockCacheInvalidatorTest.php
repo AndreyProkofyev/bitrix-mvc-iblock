@@ -11,7 +11,6 @@ use Proand\Bitrix\Iblock\Cache\IblockCacheInvalidator;
 use Proand\Bitrix\Iblock\Contract\CachePortInterface;
 use Psr\Log\AbstractLogger;
 use RuntimeException;
-use Stringable;
 use Throwable;
 
 final class IblockCacheInvalidatorTest extends TestCase
@@ -46,6 +45,73 @@ final class IblockCacheInvalidatorTest extends TestCase
         $this->assertSame(3, $this->logger->records[0]['context']['iblock_id']);
         $this->assertSame(RecordingCache::class, $this->logger->records[0]['context']['step']);
         $this->assertStringNotContainsString('Private name', json_encode($this->logger->records, JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * The core saves the element first and then runs OnAfterIBlockElementUpdate handlers.
+     * A cache adapter that throws must not turn the completed save into an exception for the caller.
+     */
+    public function testCompletedElementSaveSucceedsWhenCacheInvalidationThrows(): void
+    {
+        $failing = new RecordingCache(fail: true);
+        $healthy = new RecordingCache();
+        $invalidator = new IblockCacheInvalidator($failing, $healthy);
+        $invalidator->setLogger(logger: $this->logger);
+        $invalidator->register();
+
+        $saved = [];
+        $saveElement = static function (array $fields) use (&$saved): bool {
+            $saved[] = $fields['ID'];
+            EventManager::getInstance()->dispatch(eventType: 'OnAfterIBlockElementUpdate', arguments: [$fields]);
+
+            return true;
+        };
+
+        $this->assertTrue($saveElement(['ID' => 7, 'IBLOCK_ID' => 3, 'RESULT' => true]));
+        $this->assertSame([7], $saved);
+        $this->assertSame([3], $healthy->invalidated);
+        $this->assertCount(1, $this->logger->records);
+        $this->assertSame('error', $this->logger->records[0]['level']);
+        $this->assertSame(RuntimeException::class, $this->logger->records[0]['context']['exception_class']);
+    }
+
+    public function testCompletedPropertySaveSucceedsWhenNativeClearAndAdapterThrow(): void
+    {
+        CIBlock::$failClear = true;
+        $failing = new RecordingCache(fail: true);
+        $invalidator = new IblockCacheInvalidator($failing);
+        $invalidator->setLogger(logger: $this->logger);
+        $invalidator->register();
+
+        $setPropertyValuesEx = static function (int $elementId, int $iblockId): bool {
+            EventManager::getInstance()->dispatch(eventType: 'OnAfterIBlockElementSetPropertyValuesEx', arguments: [$elementId, $iblockId]);
+
+            return true;
+        };
+
+        $this->assertTrue($setPropertyValuesEx(7, 5));
+        $this->assertCount(2, $this->logger->records);
+        $this->assertSame(['native', RecordingCache::class], array_column(array_column($this->logger->records, 'context'), 'step'));
+    }
+
+    /**
+     * Regression for the behaviour of 0.0.2: the adapter exception escaped the event handler.
+     * Uses only the constructor and register() that already existed in 0.0.2, and reads the PHP error log.
+     */
+    public function testSaveSucceedsAndFailureIsLoggedWithoutAnyLogger(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'mvc-log-');
+        $previous = ini_set('error_log', $file);
+        try {
+            (new IblockCacheInvalidator(new RecordingCache(fail: true), new RecordingCache()))->register();
+            $result = true;
+            EventManager::getInstance()->dispatch(eventType: 'OnAfterIBlockElementUpdate', arguments: [['ID' => 7, 'IBLOCK_ID' => 3, 'RESULT' => true]]);
+            $this->assertTrue($result);
+            $this->assertStringContainsString('Iblock cache invalidation failed', (string) file_get_contents($file));
+        } finally {
+            ini_set('error_log', $previous === false ? '' : $previous);
+            unlink($file);
+        }
     }
 
     public function testFailureOfLastAdapterIsLoggedAndDoesNotEscape(): void
@@ -200,7 +266,7 @@ final class RecordingLogger extends AbstractLogger
     /** @var list<array{level: string, message: string, context: array<string, mixed>}> */
     public array $records = [];
 
-    public function log(mixed $level, string|Stringable $message, array $context = []): void
+    public function log($level, $message, array $context = []): void
     {
         $this->records[] = ['level' => (string) $level, 'message' => (string) $message, 'context' => $context];
     }
@@ -208,7 +274,7 @@ final class RecordingLogger extends AbstractLogger
 
 final class FailingLogger extends AbstractLogger
 {
-    public function log(mixed $level, string|Stringable $message, array $context = []): void
+    public function log($level, $message, array $context = []): void
     {
         throw new RuntimeException(message: 'Logger is unavailable.');
     }

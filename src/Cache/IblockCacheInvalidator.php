@@ -107,8 +107,8 @@ final class IblockCacheInvalidator
     {
         try {
             $handler();
-        } catch (Throwable $error) {
-            $this->report(event: $event, iblockId: null, step: 'handler', error: $error);
+        } catch (Throwable $throwable) {
+            $this->report(event: $event, iblockId: null, step: 'handler', error: $throwable);
         }
     }
 
@@ -128,8 +128,8 @@ final class IblockCacheInvalidator
 
         try {
             CIBlock::clearIblockTagCache($iblockId);
-        } catch (Throwable $error) {
-            $this->report(event: $event, iblockId: $iblockId, step: 'native', error: $error);
+        } catch (Throwable $throwable) {
+            $this->report(event: $event, iblockId: $iblockId, step: 'native', error: $throwable);
         }
 
         $this->invalidate(iblockId: $iblockId, event: $event);
@@ -147,8 +147,8 @@ final class IblockCacheInvalidator
         foreach ($this->caches as $cache) {
             try {
                 $cache->invalidate($iblockId);
-            } catch (Throwable $error) {
-                $this->report(event: $event, iblockId: $iblockId, step: $cache::class, error: $error);
+            } catch (Throwable $throwable) {
+                $this->report(event: $event, iblockId: $iblockId, step: $cache::class, error: $throwable);
             }
         }
     }
@@ -169,10 +169,10 @@ final class IblockCacheInvalidator
 
         try {
             ($this->onError)($error);
-        } catch (Throwable $observerError) {
+        } catch (Throwable $throwable) {
             $this->failure(message: 'Iblock cache invalidation error observer failed', context: [
                 ...$context,
-                'exception_class' => $observerError::class,
+                'exception_class' => $throwable::class,
             ]);
         }
     }
